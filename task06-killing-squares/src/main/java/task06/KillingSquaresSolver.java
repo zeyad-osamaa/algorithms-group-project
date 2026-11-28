@@ -8,8 +8,11 @@ package task06;
  *
  * @author dell
  */
+import java.util.ArrayList;
 import java.util.BitSet;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 public class KillingSquaresSolver {
     
@@ -53,5 +56,49 @@ public class KillingSquaresSolver {
         }
         addNewSquares(next, line, hRemoved);
         return next;
+    }
+    
+    List<Map<BitSet, Parent>> fillTable() {
+        List<boolean[]> hPatterns = Board.allPatterns(n);
+        List<boolean[]> vPatterns = Board.allPatterns(n + 1);
+        List<Map<BitSet, Parent>> parents = new ArrayList<>();
+
+        Map<BitSet, Integer> cost = new HashMap<>();
+        Map<BitSet, Parent> firstParents = new HashMap<>();
+        for (boolean[] h : hPatterns) {
+            BitSet alive = new BitSet(squares.size());
+            addNewSquares(alive, 0, h);
+            int c = Board.countRemoved(h);
+            Integer best = cost.get(alive);
+            if (best == null || c < best) {
+                cost.put(alive, c);
+                firstParents.put(alive, new Parent(null, null, h));
+            }
+        }
+        parents.add(firstParents);
+
+        for (int line = 1; line <= n; line++) {
+            Map<BitSet, Integer> nextCost = new HashMap<>();
+            Map<BitSet, Parent> lineParents = new HashMap<>();
+            for (Map.Entry<BitSet, Integer> entry : cost.entrySet()) {
+                for (boolean[] v : vPatterns) {
+                    for (boolean[] h : hPatterns) {
+                        BitSet next = nextAlive(entry.getKey(), line, v, h);
+                        if (next == null) {
+                            continue;
+                        }
+                        int c = entry.getValue() + Board.countRemoved(v) + Board.countRemoved(h);
+                        Integer best = nextCost.get(next);
+                        if (best == null || c < best) {
+                            nextCost.put(next, c);
+                            lineParents.put(next, new Parent(entry.getKey(), v, h));
+                        }
+                    }
+                }
+            }
+            cost = nextCost;
+            parents.add(lineParents);
+        }
+        return parents;
     }
 }
