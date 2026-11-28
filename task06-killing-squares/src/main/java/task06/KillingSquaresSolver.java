@@ -13,6 +13,7 @@ import java.util.BitSet;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Comparator;
 
 public class KillingSquaresSolver {
     
@@ -100,5 +101,41 @@ public class KillingSquaresSolver {
             parents.add(lineParents);
         }
         return parents;
+    }
+    
+    List<Toothpick> reconstruct(List<Map<BitSet, Parent>> parents) {
+        List<Toothpick> removed = new ArrayList<>();
+        BitSet state = new BitSet();
+        for (int line = n; line >= 0; line--) {
+            Parent p = parents.get(line).get(state);
+            if (p == null) {
+                throw new IllegalStateException("no stored path to line " + line);
+            }
+            for (int c = 0; c < n; c++) {
+                if (p.hRemoved()[c]) {
+                    removed.add(new Toothpick('H', line, c));
+                }
+            }
+            if (p.vRemoved() != null) {
+                for (int c = 0; c <= n; c++) {
+                    if (p.vRemoved()[c]) {
+                        removed.add(new Toothpick('V', line - 1, c));
+                    }
+                }
+            }
+            state = p.previous();
+        }
+        removed.sort(Comparator.comparingInt(Toothpick::row)
+                .thenComparing(Toothpick::orientation)
+                .thenComparingInt(Toothpick::col));
+        return removed;
+    }
+
+    public static List<Toothpick> breakAllSquares(int n) {
+        if (!Validation.isValidN(n)) {
+            return new ArrayList<>();
+        }
+        KillingSquaresSolver solver = new KillingSquaresSolver(n);
+        return solver.reconstruct(solver.fillTable());
     }
 }
